@@ -180,7 +180,7 @@ Repositories to resume: `realdata.pro` (local `F:\realdata.pro`; VPS `/root/repo
     DNS は a.conoha-dns.com / b.conoha-dns.org で反映済み。
   - 全ドメインの certbot 更新が失敗していた障害を修正した(open-web-server の `CLAUDE.md` に詳細)。
   - 起業・企業向けサービス(サンプル)、資金運用の公的データ、外貨定期預金金利の毎朝7時の自動収集、求人リンクを追加した。
-  - P2(aruaru-db による保存・版管理)を実装し、VPS では専用の aruaru-db(`realdata-aruaru-db.service`)で稼働している。
+  - P2(aruaru-db による保存・版管理)を実装し、VPS では専用の aruaru-db(`aruaru-realdata-db.service`)で稼働している。
   - aruaru-db の INSERT 解析の実バグを発見した(値内の `,` `)` 引用符)。別作業に切り出し、こちらは Base64 で回避している。
   - 未実施: YouTube のキー、open-directx のデスクトップビューア、GPU バックエンド(VPS には GPU が無い)。
 - realdata.pro は、作成時点で DNS の委任が完了していない(→ 上記のとおり解消済み)(レジストリに NS が未登録、ConoHa DNS にゾーンが未作成)。
@@ -213,7 +213,7 @@ Repositories to resume: `realdata.pro` (local `F:\realdata.pro`; VPS `/root/repo
 **確認できた現状(2026-11-17)**
 - 実装・検証済み: Ledgerの冪等WAL・監査ログ・マルチリージョン複製(実SQLite2リージョン)・PostgreSQL WAL(WSL2のライブPostgreSQLで検証)、wireのTCP/UDP/QUIC(単一経路)と、ユーザー空間の多経路集約。VPSでは、LedgerとRPoemゲートウェイの配線(11-14)と、VPS上での同形のDbMutate実送信(`db_commit_id`返却・同キー再送で同一受領票)を確認済み。
 - 未了: 実際のLedger書き込みの本番通し、(1)の読み出し側(commit_id指定の過去状態照会API)、MPQUIC、カーネルMPTCP/SCTP、RPoemゲートウェイのHTTP/2(前面はHTTP/1.1のみ)。
-- **`realdata.pro` との関係(正直な現状)**: `rrd-server`(127.0.0.1:4701)は**この4層4重の書き込み経路(Ledger→DbMutate)を使っていない**。収集データはGitHubの非公開保管庫(複数シャード+`catalog.json`)へ保存し、`realdata-aruaru-db`(専用プロセス、版管理用)も別に持つ。つまり realdata.pro は上記のうち「前面(open-web-server)の背後で動く1アプリ」にすぎず、4重の書き込みを受ける対象には**まだなっていない**。
+- **`realdata.pro` との関係(正直な現状)**: `rrd-server`(127.0.0.1:4701)は**この4層4重の書き込み経路(Ledger→DbMutate)を使っていない**。収集データはGitHubの非公開保管庫(複数シャード+`catalog.json`)へ保存し、`aruaru-realdata-db`(専用プロセス、版管理用)も別に持つ。つまり realdata.pro は上記のうち「前面(open-web-server)の背後で動く1アプリ」にすぎず、4重の書き込みを受ける対象には**まだなっていない**。
 
 **今後(未実装・要判断)**: realdata.pro の日次保存に、④独立監査ログ(保存名・サイズ・SHA-256・時刻を追記専用ファイルへ)を足すのが、最小で実害のない第一歩。①〜③(PostgreSQL・Ledger経由のaruaru-db・マルチリージョン)をどこまで適用するかは設計判断が要る。
 
@@ -236,7 +236,7 @@ A separate axis: the **4-layer defensive channel** in `open-web-server-wire` (TL
 **Verified status (2026-11-17)**
 - Implemented and tested: Ledger idempotent WAL, audit log, multi-region replication (two real SQLite regions), PostgreSQL WAL (against a live PostgreSQL in WSL2); wire TCP/UDP/QUIC (single path) and user-space multipath aggregation. On the VPS: the Ledger→RPoem gateway wiring (11-14) and a real DbMutate send of the same shape as the Ledger's (returns `db_commit_id`; a resend returns the same receipt).
 - Open: a real production Ledger write end to end, the read side of layer 1 (query past state by `commit_id`), MPQUIC, kernel MPTCP/SCTP, HTTP/2 on the RPoem gateway (the front is HTTP/1.1 only).
-- **Relation to `realdata.pro` (honest status)**: `rrd-server` (127.0.0.1:4701) **does not use this 4-layer, 4-fold write path (Ledger → DbMutate)**. It stores collected data in private GitHub vault repositories (several shards plus `catalog.json`) and has its own `realdata-aruaru-db` process (for versioning). So realdata.pro is just one application running behind the front server; it is **not yet** a target of the four-fold writes.
+- **Relation to `realdata.pro` (honest status)**: `rrd-server` (127.0.0.1:4701) **does not use this 4-layer, 4-fold write path (Ledger → DbMutate)**. It stores collected data in private GitHub vault repositories (several shards plus `catalog.json`) and has its own `aruaru-realdata-db` process (for versioning). So realdata.pro is just one application running behind the front server; it is **not yet** a target of the four-fold writes.
 
 **Next (not implemented, needs a decision)**: the smallest harmless first step is a fourth-leg independent audit log for realdata.pro's daily saves (name, size, SHA-256 and time appended to an append-only file). How far to apply (1)–(3) (PostgreSQL, aruaru-db via the Ledger, multi-region) is a design decision.
 
