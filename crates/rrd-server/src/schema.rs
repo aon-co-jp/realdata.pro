@@ -649,9 +649,9 @@ impl QueryRoot {
             .await
         {
             let body = r.text().await.unwrap_or_default();
-            if let Ok(j) = rust_json::secure::from_str_secure::<serde_json::Value>(
+            if let Ok(j) = rjson::secure::from_str_secure::<serde_json::Value>(
                 &body,
-                &rust_json::secure::Limits::default(),
+                &rjson::secure::Limits::default(),
             ) {
                 search_state = j["status"].as_str().unwrap_or("unavailable").to_string();
                 for e in j["engines"].as_array().cloned().unwrap_or_default() {
